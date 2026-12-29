@@ -19,7 +19,7 @@
 | 外框 | 四角青色括线，和输入框同一套瞄准语言，让桌面读起来像"游戏画面"而不是"带背景的网页" |
 | 对话框 | 用户消息＝白底 `#f6faff` + 蓝字 `#0b3fa8` + 1px 蓝边 + 3px 蓝脊；模型回答＝`#1d54cc → #123a91` 蓝底 + 白字 + 青色脊线，框内链接、行内代码、代码块、表格逐项重配过色 |
 | 几何 | 控件圆角归零，大面板 2px；1px 发丝线代替阴影 |
-| 字体 | P3R 那种窄体工程黑：拉丁数字用 `Bahnschrift`（系统自带 DIN），中文落到 `MiSans` / `Noto Sans SC`；两者都改 `--dsw-font-family`，连应用自己印的标签一起换 |
+| 字体 | P3R 那种窄体工程黑：拉丁数字用 `Bahnschrift`（系统自带 DIN），中文落到 `MiSans` / `Noto Sans SC`；改 `--dsh-font-family-text-default` 与 code 对应项，让应用在 `body` 上合成的 `--dsw-font-family` 跟着走，应用自己印的标签一起换 |
 | 排版 | 不用斜体（那是 P5），靠字重与字距；小标签全大写 + 0.22em 字距，前置一段 14px 细线 |
 | 选中框 | 菜单项 / 选项 / 侧栏条目被预选时，滑进一块 **斜切 13° 的蓝色平行四边形**：左侧亮青脊线、1px 青边、细斜纹，静止时缓慢左右浮动 |
 | 交互 | 悬停淡蓝底 + 内发光描边、选中项 2px 青色竖脊、青色焦点环、蓝底白字选区 |
@@ -27,6 +27,22 @@
 | 彩蛋 | 顶部 1px 扫描线；底边时间刻度（中间被遮掉，不压输入框） |
 
 亮 / 暗跟随系统或应用内的外观设置，无需手动切换。
+
+## 版本兼容
+
+`package.json` 的 `engines.dsh` 是 dsh 判定插件能不能加载的**唯一依据**（0.4 起用 `semver.satisfies(runtime, range, { includePrerelease: true })`，不再看 `peerDependencies`）。
+
+当前声明：`>=0.2.0 <0.5.0`，覆盖 0.2 / 0.3 / 0.4 及它们的 rc 版，包括运行中的 `0.4.0-rc.1`；**不含 0.5.0**。
+
+2026-12 的 dsh 更新把运行时从 0.2.x 抬到 `0.4.0-rc.1`，旧的 `^0.2.0` 因此被插件管理器判为「与当前 DSH 版本不兼容」。0.5.0 这版除了放宽范围，还跟进了新版的三处 DOM/样式契约变化：
+
+| 变化 | 处理 |
+| --- | --- |
+| CSS module 类名从 `_markdown_哈希` 改成 `哈希_markdown` | 蓝框根节点改为三选一的 `${ANSWER_ROOT}`：旧类名、带块级内容的新类名、以及稳定的 `[data-text-interaction-source]`；文件类型图标和「思考」正文都被排除 |
+| 用户气泡多了 `data-message-bubble` 语义属性 | 白框同时认这个属性和旧 `[class*="_bubble"]` |
+| 字体链改由 `--dsh-font-family-*-default` 在 `body` 上合成 | 字体改在这两个 default token 上覆盖，`body` 上再按应用同样的形状复述一遍；用户在设置里自选的字体仍然优先 |
+
+以后 dsh 再升大版本（比如 0.5），先确认上面这份契约还成立，再把 `engines.dsh` 的上界往后挪；**不要**改成 `*` 或用 `allow-version` 豁免——那等于关掉保护。
 
 ## 安装
 
@@ -91,8 +107,14 @@ npm run media      # = node tools/sync-media.mjs
 
 | 位置 | 选择器 | 外观 |
 | --- | --- | --- |
-| 你 | `[data-chat-flow-kind="user"] [class*="_bubble"]` | 白底、蓝字、蓝边框、左侧 3px 蓝脊 |
-| 模型 | `[data-slot="conversation.chat.flow"] [class*="_markdown_"]` | 蓝底白字，青色左侧脊线 |
+| 你 | `[data-chat-flow-kind="user"] :is([data-message-bubble], [class*="_bubble"])` | 白底、蓝字、蓝边框、左侧 3px 蓝脊 |
+| 模型 | `[data-slot="conversation.chat.flow"]` 下的 `ANSWER_ROOT`（见 `client.js`） | 蓝底白字，青色左侧脊线 |
+
+`ANSWER_ROOT` 是三个候选的 `:is()`：旧版 `[class*="_markdown_"]`、0.4 的
+`[class*="_markdown"]:has(:is(p, ul, ol, …))`（`:has` 用来避开同名的文件类型图标）、
+以及稳定的 `[data-text-interaction-source]`（排除用户气泡）。整组再排除
+`[data-variant="think"]` 里的「思考」正文。CSS 里 12 处配色规则共用这一个插值常量，
+以后类名再变只改一处。
 
 模型那半不套整行，只套正文（应用的 markdown 根节点），所以下方的复制 / 重试按钮仍然浮在水面上，
 不会被卷进蓝框。框内的 `a`、`code`、`pre`、`li::marker`、`th/td` 都有单独的配色——

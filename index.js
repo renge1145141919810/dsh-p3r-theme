@@ -2,8 +2,8 @@
  * dsh-theme-p3r — Host half.
  *
  * This half deliberately does almost nothing, and that is a finding rather than
- * an oversight: on the current desktop build (@deepseek-ai/dsh-desktop
- * 0.2.1-rc.3) a third-party theme's host entry never activates. The visible
+ * an oversight: on the desktop builds this theme targets (0.2.x through
+ * 0.4.0-rc.1) a third-party theme's host entry never activates. The visible
  * symptom is that the sibling theme's `/theme-p5r/media/*` route answers 404 on
  * every port the app listens on, so anything a theme puts behind a custom route
  * is simply never served.
